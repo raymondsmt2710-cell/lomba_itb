@@ -1,0 +1,6 @@
+RewriteEngine On
+
+# If request is not for a real file or directory, route to index.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L]
