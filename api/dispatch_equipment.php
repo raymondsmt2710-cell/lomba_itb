@@ -1,6 +1,6 @@
 <?php
 /**
- * FlameGuard — API: Dispatch Equipment (coordinator only)
+ * Pantau Api — API: Dispatch Equipment (coordinator only)
  * POST /api/dispatch_equipment.php
  */
 

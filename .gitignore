@@ -1,0 +1,16 @@
+# Uploaded report photos are runtime data, not source
+public/uploads/*
+!public/uploads/.gitkeep
+
+# Local logs
+*.log
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local environment overrides
+.env
+.env.local

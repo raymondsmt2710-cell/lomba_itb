@@ -1,6 +1,6 @@
 <?php
 /**
- * FlameGuard — API: Update Report Status (coordinator only)
+ * Pantau Api — API: Update Report Status (coordinator only)
  * POST /api/update_status.php
  */
 

@@ -1,0 +1,124 @@
+/* ==========================================================================
+   Pantau Api — BASE  ·  Editorial v3
+   Reset, element defaults, and the type primitives everything else builds on.
+   ========================================================================== */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--nav-h) + var(--sp-4));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--ink-700);
+  background: var(--paper-1);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  /* Guard: decorative SVGs may be wider than the viewport by design.
+     Without this, one oversized element gives the whole page a
+     horizontal scrollbar on a phone in the field. */
+  overflow-x: hidden;
+}
+
+/* ── Headings: tight tracking is what makes type read as editorial ──── */
+h1, h2, h3, h4, h5, h6 {
+  margin: 0;
+  line-height: 1.08;
+  font-weight: var(--w-heading);
+  letter-spacing: -.03em;
+  color: var(--ink-900);
+}
+h1, h2 { text-wrap: balance; } /* no orphan words, but only where it reads */
+
+p { margin: 0; text-wrap: pretty; }
+
+img, svg { max-width: 100%; }
+img { display: block; height: auto; }
+
+a {
+  color: var(--ember-700);
+  text-decoration: none;
+  text-underline-offset: .18em;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+a:hover { color: var(--ember-900); }
+
+button { font: inherit; color: inherit; }
+table { border-collapse: collapse; width: 100%; }
+fieldset { border: 0; margin: 0; padding: 0; }
+legend { padding: 0; }
+
+::selection { background: var(--ember-200); color: var(--ember-950); }
+
+:focus-visible {
+  outline: 2px solid var(--ember-600);
+  outline-offset: var(--ring-offset);
+  border-radius: var(--r-xs);
+}
+
+/* ── Scrollbar: subtle, matches paper ───────────────────────────────── */
+* { scrollbar-width: thin; scrollbar-color: var(--paper-3) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  background: var(--paper-3);
+  border-radius: var(--r-full);
+  border: 2px solid var(--paper-1);
+}
+*::-webkit-scrollbar-thumb:hover { background: var(--ink-300); }
+
+/* ── Utilities that are truly global ───────────────────────────────── */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.skip-link {
+  position: absolute; left: var(--sp-4); top: -100px;
+  background: var(--ink-900); color: #fff;
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-md);
+  font-weight: 600; font-size: var(--fs-small);
+  z-index: 999;
+  transition: top var(--dur) var(--ease-out);
+}
+.skip-link:focus { top: var(--sp-3); color: #fff; }
+
+/* ── Entrance animation: content rises into place, once. ─────────────── */
+@keyframes fg-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fg-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes fg-scale-in {
+  from { opacity: 0; transform: scale(.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.rise    { animation: fg-rise var(--dur-slow) var(--ease-out) both; }
+.rise-1  { animation-delay: .06s; }
+.rise-2  { animation-delay: .12s; }
+.rise-3  { animation-delay: .18s; }
+.rise-4  { animation-delay: .24s; }
+.rise-5  { animation-delay: .3s; }
+.fade-in { animation: fg-fade var(--dur-slow) var(--ease-out) both; }

@@ -1,13 +1,19 @@
 <?php
 /**
- * FlameGuard — Coordinator Dashboard
+ * Pantau Api — Coordinator Dashboard
+ *
+ * The "field ops" surface: dense, calm, map-forward. A coordinator arrives
+ * here to answer one question first — "is anything waiting on me?" — so the
+ * pending count leads, then the map, then the queue.
+ *
+ * Composed from the component library; no bespoke layout markup.
  */
 require_once __DIR__ . '/../includes/helpers.php';
+require_once __DIR__ . '/../includes/ui.php';
 requireLogin();
 
 $pdo = getDB();
 
-// Fetch counts
 $counts = $pdo->query("
     SELECT
         COUNT(*) AS total,
@@ -19,17 +25,13 @@ $counts = $pdo->query("
     FROM fire_reports
 ")->fetch();
 
-// Fetch reports with optional status filter
-$statusFilter = $_GET['status'] ?? '';
-$validStatuses = ['pending','verified','handled','resolved','false'];
+$statusFilter  = $_GET['status'] ?? '';
+$validStatuses = ['pending', 'verified', 'handled', 'resolved', 'false'];
 
-$sql = '
-    SELECT r.*, cp.name AS post_name
-    FROM fire_reports r
-    LEFT JOIN community_posts cp ON r.nearest_post_id = cp.id
-';
+$sql = 'SELECT r.*, cp.name AS post_name
+        FROM fire_reports r
+        LEFT JOIN community_posts cp ON r.nearest_post_id = cp.id';
 $params = [];
-
 if (in_array($statusFilter, $validStatuses, true)) {
     $sql .= ' WHERE r.status = ?';
     $params[] = $statusFilter;
@@ -40,222 +42,228 @@ $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $reports = $stmt->fetchAll();
 
-// Fetch posts
 $posts = $pdo->query('SELECT * FROM community_posts ORDER BY name')->fetchAll();
+
+$filterLabel = in_array($statusFilter, $validStatuses, true)
+    ? fgStatusLabel($statusFilter)
+    : 'All reports';
+
+fgHead('Dashboard');
+fgNav('ops', 'dashboard', ['userName' => $_SESSION['coordinator_name'] ?? '']);
+
+fgMainStart();
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard — <?= e(APP_NAME) ?></title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-    <style>#dash-map { height: 400px; }</style>
-</head>
-<body class="bg-gray-100 min-h-screen">
+<div class="container" style="padding-block:var(--sp-6)">
 
-    <!-- Top Bar -->
-    <nav class="bg-gray-900 shadow-lg">
-        <div class="max-w-7xl mx-auto px-4 flex items-center justify-between h-14">
-            <div class="flex items-center space-x-3">
-                <span class="text-2xl">🔥</span>
-                <span class="text-white font-bold">FlameGuard</span>
-                <span class="text-gray-400 text-sm">Coordinator Dashboard</span>
+  <?php
+  $pendingCount = (int)$counts['pending'];
+  $headerActions = $pendingCount > 0
+      ? fgButton(['label' => $pendingCount . ' waiting for you', 'href' => '?status=pending', 'icon' => 'clock'])
+      : '<span class="badge badge-resolved">Queue clear</span>';
+
+  fgPageHeader([
+      'title' => 'Fire reports',
+      'eyebrow' => 'Bengkalis, Riau · demonstration area',
+      'lede' => 'Everything the community has reported, and what still needs a decision.',
+      'actions' => $headerActions,
+  ]);
+  ?>
+
+  <!-- Stat tiles double as the filter -->
+  <div class="stat-tiles mb-6" role="navigation" aria-label="Filter reports by status">    <?php
+    $tiles = [
+        ['key' => '',         'label' => 'All',      'value' => $counts['total']],
+        ['key' => 'pending',  'label' => fg_text('status.pending'),  'value' => $counts['pending']],
+        ['key' => 'verified', 'label' => fg_text('status.verified'), 'value' => $counts['verified']],
+        ['key' => 'handled',  'label' => fg_text('status.handled'),  'value' => $counts['handled']],
+        ['key' => 'resolved', 'label' => fg_text('status.resolved'), 'value' => $counts['resolved']],
+        ['key' => 'false',    'label' => fg_text('status.false'),    'value' => $counts['false_reports']],
+    ];
+    foreach ($tiles as $t) {
+        echo fgStatTile([
+            'key'    => $t['key'],
+            'label'  => $t['label'],
+            'value'  => $t['value'],
+            'href'   => '?status=' . $t['key'],
+            'active' => $statusFilter === $t['key'],
+        ]);
+    }
+    ?>
+  </div>
+
+  <div class="split-dash mb-6">
+
+    <?= fgCard([
+        'head' => 'Overview map',
+        'meta' => '<span class="t-xs">' . count($reports) . ' reports · ' . count($posts) . ' posts</span>',
+        'body' => '<div style="padding:var(--sp-4)">'
+            . '<div class="map-shell"><div id="dash-map" role="application" '
+            . 'aria-label="Overview map of all fire reports"></div></div>'
+            . fgMapLegend() . '</div>',
+    ]) ?>
+
+    <div class="stack">
+      <?php if (empty($posts)): ?>
+        <?= fgCard([
+            'head' => 'Community posts',
+            'pad' => true,
+            'body' => fgEmptyState([
+                'icon' => 'box',
+                'title' => fg_text('empty.post.title'),
+                'body' => fg_text('empty.post.body'),
+                'compact' => true,
+            ]),
+        ]) ?>
+      <?php else: foreach ($posts as $post):
+          $equip = getPostEquipment($pdo, (int)$post['id']);
+          $lowCount = 0;
+          foreach ($equip as $eq) {
+              if ((int)$eq['quantity'] < 3) $lowCount++;
+          }
+          $rows = '';
+          foreach ($equip as $eq) {
+              $qty = (int)$eq['quantity'];
+              $rows .= '<div class="equip-row">'
+                     . '<span class="equip-name">' . e($eq['item_name']) . '</span>'
+                     . '<span class="equip-qty' . ($qty < 3 ? ' is-low' : '') . '">' . $qty . '</span>'
+                     . '</div>';
+          }
+          if ($equip === []) {
+              $rows = fgEmptyState([
+                  'icon' => 'box', 'title' => fg_text('empty.equipment.title'),
+                  'body' => fg_text('empty.equipment.body'), 'compact' => true,
+              ]);
+          }
+      ?>
+      <div class="post-card">
+        <div class="post-card-head">
+          <div class="row-between">
+            <div>
+              <p class="post-card-name"><?= e($post['name']) ?></p>
+              <p class="post-card-addr"><?= e($post['address'] ?? '') ?></p>
             </div>
-            <div class="flex items-center space-x-4 text-sm">
-                <span class="text-gray-300">👤 <?= e($_SESSION['coordinator_name']) ?></span>
-                <a href="/" class="text-gray-400 hover:text-white transition">Public Map</a>
-                <a href="/coordinator/logout.php" class="text-red-400 hover:text-red-300 transition">Logout</a>
-            </div>
+            <?php if ($lowCount > 0): ?>
+              <span class="badge badge-high"><?= $lowCount ?> running low</span>
+            <?php endif; ?>
+          </div>
         </div>
-    </nav>
-
-    <div class="max-w-7xl mx-auto px-4 py-6">
-
-        <!-- Stats Cards -->
-        <div class="grid grid-cols-2 md:grid-cols-6 gap-4 mb-6">
-            <a href="?status=" class="bg-white rounded-xl shadow p-4 text-center hover:shadow-md transition <?= $statusFilter === '' ? 'ring-2 ring-orange-500' : '' ?>">
-                <p class="text-2xl font-bold text-gray-800"><?= $counts['total'] ?></p>
-                <p class="text-xs text-gray-500 uppercase">All</p>
-            </a>
-            <a href="?status=pending" class="bg-white rounded-xl shadow p-4 text-center hover:shadow-md transition <?= $statusFilter === 'pending' ? 'ring-2 ring-orange-500' : '' ?>">
-                <p class="text-2xl font-bold text-yellow-600"><?= $counts['pending'] ?></p>
-                <p class="text-xs text-gray-500 uppercase">Pending</p>
-            </a>
-            <a href="?status=verified" class="bg-white rounded-xl shadow p-4 text-center hover:shadow-md transition <?= $statusFilter === 'verified' ? 'ring-2 ring-orange-500' : '' ?>">
-                <p class="text-2xl font-bold text-blue-600"><?= $counts['verified'] ?></p>
-                <p class="text-xs text-gray-500 uppercase">Verified</p>
-            </a>
-            <a href="?status=handled" class="bg-white rounded-xl shadow p-4 text-center hover:shadow-md transition <?= $statusFilter === 'handled' ? 'ring-2 ring-orange-500' : '' ?>">
-                <p class="text-2xl font-bold text-indigo-600"><?= $counts['handled'] ?></p>
-                <p class="text-xs text-gray-500 uppercase">Handled</p>
-            </a>
-            <a href="?status=resolved" class="bg-white rounded-xl shadow p-4 text-center hover:shadow-md transition <?= $statusFilter === 'resolved' ? 'ring-2 ring-orange-500' : '' ?>">
-                <p class="text-2xl font-bold text-green-600"><?= $counts['resolved'] ?></p>
-                <p class="text-xs text-gray-500 uppercase">Resolved</p>
-            </a>
-            <a href="?status=false" class="bg-white rounded-xl shadow p-4 text-center hover:shadow-md transition <?= $statusFilter === 'false' ? 'ring-2 ring-orange-500' : '' ?>">
-                <p class="text-2xl font-bold text-red-500"><?= $counts['false_reports'] ?></p>
-                <p class="text-xs text-gray-500 uppercase">False</p>
-            </a>
-        </div>
-
-        <!-- Dashboard Map -->
-        <div class="bg-white rounded-xl shadow p-4 mb-6">
-            <h3 class="text-lg font-bold mb-3">🗺️ Overview Map</h3>
-            <div id="dash-map" class="rounded-lg"></div>
-        </div>
-
-        <!-- Reports Table -->
-        <div class="bg-white rounded-xl shadow overflow-hidden">
-            <div class="px-6 py-4 border-b flex items-center justify-between">
-                <h3 class="text-lg font-bold">📋 Fire Reports <?= $statusFilter ? '(' . ucfirst($statusFilter) . ')' : '' ?></h3>
-                <span class="text-sm text-gray-500"><?= count($reports) ?> reports</span>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Reporter</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Severity</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nearest Post</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Distance</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Created</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-200">
-                        <?php if (empty($reports)): ?>
-                        <tr><td colspan="8" class="px-4 py-8 text-center text-gray-400">No reports found.</td></tr>
-                        <?php else: foreach ($reports as $r): ?>
-                        <tr class="hover:bg-gray-50 transition">
-                            <td class="px-4 py-3 text-sm font-mono text-gray-500">#<?= $r['id'] ?></td>
-                            <td class="px-4 py-3 text-sm font-medium">
-                                <?= e($r['reporter_name']) ?>
-                                <?php if ($r['reporter_phone']): ?>
-                                    <br><span class="text-xs text-gray-400"><?= e($r['reporter_phone']) ?></span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="px-4 py-3"><?= severityBadge($r['severity']) ?></td>
-                            <td class="px-4 py-3"><?= statusBadge($r['status']) ?></td>
-                            <td class="px-4 py-3 text-sm text-gray-600"><?= e($r['post_name'] ?? '-') ?></td>
-                            <td class="px-4 py-3 text-sm text-gray-600"><?= $r['distance_km'] ? $r['distance_km'] . ' km' : '-' ?></td>
-                            <td class="px-4 py-3 text-sm text-gray-500" title="<?= e($r['created_at']) ?>"><?= timeAgo($r['created_at']) ?></td>
-                            <td class="px-4 py-3">
-                                <a href="/coordinator/report.php?id=<?= $r['id'] ?>"
-                                   class="inline-flex items-center gap-1 bg-orange-100 hover:bg-orange-200 text-orange-700 text-sm font-medium px-3 py-1.5 rounded-lg transition">
-                                    👁️ View
-                                </a>
-                            </td>
-                        </tr>
-                        <?php endforeach; endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Community Posts -->
-        <div class="mt-6 bg-white rounded-xl shadow overflow-hidden">
-            <div class="px-6 py-4 border-b">
-                <h3 class="text-lg font-bold">🏢 Community Posts &amp; Equipment</h3>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 p-6">
-                <?php foreach ($posts as $post):
-                    $equip = getPostEquipment($pdo, (int)$post['id']);
-                ?>
-                <div class="border rounded-xl p-4">
-                    <h4 class="font-bold text-gray-800 mb-1"><?= e($post['name']) ?></h4>
-                    <p class="text-xs text-gray-500 mb-3"><?= e($post['address'] ?? '') ?></p>
-                    <table class="w-full text-sm">
-                        <?php foreach ($equip as $eq): ?>
-                        <tr class="border-t">
-                            <td class="py-1 text-gray-600"><?= e($eq['item_name']) ?></td>
-                            <td class="py-1 text-right font-mono font-medium <?= (int)$eq['quantity'] < 3 ? 'text-red-600' : 'text-gray-800' ?>">
-                                <?= $eq['quantity'] ?>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
-                    </table>
-                </div>
-                <?php endforeach; ?>
-            </div>
-        </div>
+        <?= $rows ?>
+      </div>
+      <?php endforeach; endif; ?>
     </div>
+  </div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-    <script>
-    (function(){
-        const map = L.map('dash-map').setView([<?= MAP_DEFAULT_LAT ?>, <?= MAP_DEFAULT_LNG ?>], <?= MAP_DEFAULT_ZOOM ?>);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(map);
+  <?php
+  $tableRows = [];
+  foreach ($reports as $r) {
+      $tableRows[] = [
+          'cells' => [
+              '<span class="cell-id">#' . (int)$r['id'] . '</span>',
+              '<span class="cell-strong">' . e($r['reporter_name']) . '</span>'
+                  . (!empty($r['reporter_phone'])
+                      ? '<br><span class="t-xs t-muted t-mono">' . e($r['reporter_phone']) . '</span>'
+                      : ''),
+              fgSeverityBadge((string)$r['severity']),
+              fgStatusBadge((string)$r['status']),
+              e($r['post_name'] ?? '—'),
+              '<span class="t-mono">' . e(fgKm($r['distance_km'] !== null ? (float)$r['distance_km'] : null)) . '</span>',
+              '<span class="t-muted" title="' . e($r['created_at']) . '">'
+                  . e(fgTimeAgo((string)$r['created_at'])) . '</span>',
+              fgButton([
+                  'label' => 'Open', 'tone' => 'secondary', 'size' => 'sm',
+                  'href' => '/coordinator/report.php?id=' . (int)$r['id'],
+              ]),
+          ],
+      ];
+  }
 
-        const statusColors = { pending:'#ef4444', verified:'#f97316', handled:'#8b5cf6', resolved:'#22c55e', false:'#9ca3af' };
+  $emptyHtml = $statusFilter !== ''
+      ? fgEmptyState([
+          'icon' => 'check-circle',
+          'title' => fg_text('empty.filter.title'),
+          'body' => fg_text('empty.filter.body'),
+          'cta' => ['href' => '?status=', 'label' => fg_text('empty.filter.cta')],
+      ])
+      : fgEmptyState([
+          'icon' => 'smoke',
+          'title' => fg_text('empty.reports.title'),
+          'body' => fg_text('empty.reports.body'),
+      ]);
 
-        function mkIcon(color) {
-            return L.divIcon({
-                className: '',
-                html: `<div style="width:16px;height:16px;border-radius:50%;background:${color};border:2px solid white;box-shadow:0 0 4px rgba(0,0,0,.3);"></div>`,
-                iconSize: [16,16], iconAnchor: [8,8]
-            });
-        }
+  echo fgCard([
+      'head' => e($filterLabel),
+      'meta' => '<span class="t-xs">' . fg_text('label.shown', ['count' => count($reports)]) . '</span>'
+          . ($statusFilter !== ''
+              ? '<a class="btn btn-ghost btn-sm" href="?status=">Clear filter</a>'
+              : ''),
+      'body' => fgTable(
+          [
+              ['label' => 'ID'], ['label' => 'Reporter'], ['label' => 'Severity'],
+              ['label' => 'Status'], ['label' => 'Nearest post'], ['label' => 'Distance'],
+              ['label' => 'Reported'], ['label' => 'Actions', 'sr' => true],
+          ],
+          $tableRows,
+          $emptyHtml
+      ),
+  ]);
+  ?>
 
-        const postIcon = L.divIcon({
-            className: '',
-            html: '<div style="width:20px;height:20px;border-radius:4px;background:#3b82f6;border:2px solid white;box-shadow:0 0 4px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;color:white;font-size:11px;font-weight:bold;">P</div>',
-            iconSize: [20,20], iconAnchor: [10,10]
-        });
+</div>
+<?php
+fgMainEnd();
+fgFooter();
 
-        // Add reports
-        const mapReports = <?= json_encode(array_map(static function ($r) {
-            return [
-                'id'       => (int)$r['id'],
-                'name'     => $r['reporter_name'],
-                'lat'      => (float)$r['latitude'],
-                'lng'      => (float)$r['longitude'],
-                'status'   => $r['status'],
-                'severity' => $r['severity'],
-            ];
-        }, $reports), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+fgMapScripts();
+?>
+<script>
+(function () {
+  'use strict';
+  const map = L.map('dash-map').setView(
+    [<?= (float)MAP_DEFAULT_LAT ?>, <?= (float)MAP_DEFAULT_LNG ?>], <?= (int)MAP_DEFAULT_ZOOM ?>);
+  window.FG_MAP.tiles(map);
 
-        const mapPosts = <?= json_encode(array_map(static function ($p) {
-            return [
-                'name'    => $p['name'],
-                'address' => $p['address'] ?? '',
-                'lat'     => (float)$p['latitude'],
-                'lng'     => (float)$p['longitude'],
-            ];
-        }, $posts), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+  const esc = window.FG_MAP.esc;
+  const colors = window.FG_MAP.STATUS_COLORS;
+  const LABEL = {
+    pending: 'Waiting for review', verified: 'Confirmed', handled: 'Being handled',
+    resolved: 'Resolved', false: 'Not a fire'
+  };
 
-        function escHtml(str) {
-            const d = document.createElement('div');
-            d.textContent = str ?? '';
-            return d.innerHTML;
-        }
+  const reports = <?= json_encode(array_map(static fn($r) => [
+      'id' => (int)$r['id'], 'name' => $r['reporter_name'],
+      'lat' => (float)$r['latitude'], 'lng' => (float)$r['longitude'],
+      'status' => $r['status'], 'severity' => $r['severity'],
+  ], $reports), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 
-        function cap(str) {
-            return str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
-        }
+  const posts = <?= json_encode(array_map(static fn($p) => [
+      'name' => $p['name'], 'address' => $p['address'] ?? '',
+      'lat' => (float)$p['latitude'], 'lng' => (float)$p['longitude'],
+  ], $posts), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 
-        mapReports.forEach(r => {
-            const color = statusColors[r.status] || '#9ca3af';
-            L.marker([r.lat, r.lng], { icon: mkIcon(color) })
-             .bindPopup(`<strong>#${r.id} ${escHtml(r.name)}</strong><br>${cap(r.status)} | ${cap(r.severity)}<br><a href="/coordinator/report.php?id=${r.id}">Open →</a>`)
-             .addTo(map);
-        });
+  const points = [];
 
-        mapPosts.forEach(p => {
-            L.marker([p.lat, p.lng], { icon: postIcon })
-             .bindPopup(`<strong>🏢 ${escHtml(p.name)}</strong><br><span style="font-size:11px;">${escHtml(p.address)}</span>`)
-             .addTo(map);
-        });
-    })();
-    </script>
+  reports.forEach((r) => {
+    if (!isFinite(r.lat) || !isFinite(r.lng)) return;
+    points.push([r.lat, r.lng]);
+    L.marker([r.lat, r.lng], { icon: window.FG_MAP.reportIcon(colors[r.status] || '#9ca3af', false) })
+      .bindPopup('<strong>#' + esc(r.id) + ' · ' + esc(r.name) + '</strong><br>' +
+        '<span style="color:' + (colors[r.status] || '#9ca3af') + ';font-weight:600">● ' +
+        esc(LABEL[r.status] || r.status) + '</span> · ' + esc(r.severity) + ' severity<br>' +
+        '<a href="/coordinator/report.php?id=' + encodeURIComponent(r.id) + '">Open report</a>')
+      .addTo(map);
+  });
+
+  posts.forEach((p) => {
+    if (!isFinite(p.lat) || !isFinite(p.lng)) return;
+    points.push([p.lat, p.lng]);
+    L.marker([p.lat, p.lng], { icon: window.FG_MAP.postIcon() })
+      .bindPopup('<strong>' + esc(p.name) + '</strong><br>' +
+        '<span style="font-size:.75rem;color:#7d6e60">' + esc(p.address) + '</span>')
+      .addTo(map);
+  });
+
+  window.FG_MAP.fit(map, points);
+})();
+</script>
 </body>
 </html>

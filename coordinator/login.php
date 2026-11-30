@@ -1,11 +1,15 @@
 <?php
 /**
- * FlameGuard — Coordinator Login Page
+ * Pantau Api — Coordinator Login
+ *
+ * Editorial treatment: a dark field with the mark floating above a clean
+ * paper card. One column, two fields, one action — a coordinator may be
+ * opening this on a low-end phone at a village post.
  */
 require_once __DIR__ . '/../includes/helpers.php';
+require_once __DIR__ . '/../includes/ui.php';
 startSecureSession();
 
-// Already logged in?
 if (isLoggedIn()) {
     header('Location: /coordinator/dashboard.php');
     exit;
@@ -18,77 +22,83 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrf     = $_POST['csrf_token'] ?? '';
 
     if (!verifyCsrf((string)$csrf)) {
-        $error = 'Invalid session token. Please refresh and try again.';
+        $error = 'Your session timed out. Please sign in again.';
     } elseif ($username === '' || $password === '') {
-        $error = 'Please enter both username and password.';
+        $error = 'Please fill in both your username and password.';
     } else {
-        $pdo = getDB();
-        if (loginCoordinator($pdo, $username, $password)) {
-            header('Location: /coordinator/dashboard.php');
-            exit;
+        try {
+            $pdo = getDB();
+            if (loginCoordinator($pdo, $username, $password)) {
+                header('Location: /coordinator/dashboard.php');
+                exit;
+            }
+            $error = 'That username and password do not match. Please try again.';
+        } catch (Throwable $e) {
+            $error = 'We cannot reach the database right now. Please tell your site administrator.';
         }
-        $error = 'Invalid username or password.';
     }
 }
+
+fgHead('Coordinator sign in');
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Coordinator Login — <?= e(APP_NAME) ?></title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-gradient-to-br from-orange-500 via-red-600 to-red-800 min-h-screen flex items-center justify-center p-4">
-    <div class="w-full max-w-md">
-        <!-- Logo -->
-        <div class="text-center mb-8">
-            <span class="text-6xl">🔥</span>
-            <h1 class="text-3xl font-extrabold text-white mt-2">FlameGuard</h1>
-            <p class="text-orange-200">Coordinator Portal</p>
-        </div>
+<div class="auth-page">
+  <div class="auth-wrap rise">
 
-        <!-- Login Card -->
-        <div class="bg-white rounded-2xl shadow-2xl p-8">
-            <h2 class="text-xl font-bold text-gray-800 mb-6 text-center">Sign In</h2>
+    <div class="auth-card">
+      <div class="auth-head">
+        <span class="auth-mark"><?= fgLogo(72, fg_text('app.name')) ?></span>
+        <h1 class="auth-title">Coordinator sign in</h1>
+        <p class="auth-sub">Review reports and manage equipment at your post</p>
+      </div>
 
-            <?php if ($error): ?>
-            <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4 text-sm">
-                <?= e($error) ?>
-            </div>
-            <?php endif; ?>
+      <?php if ($error !== ''): ?>
+        <?= fgAlert('danger', e($error), ['title' => 'Sign in failed']) ?>
+        <div class="mb-4"></div>
+      <?php endif; ?>
 
-            <form method="POST" class="space-y-5">
-                <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
-                    <input type="text" name="username" required autofocus
-                           value="<?= e($_POST['username'] ?? '') ?>"
-                           class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition"
-                           placeholder="Enter your username">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                    <input type="password" name="password" required
-                           class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition"
-                           placeholder="Enter your password">
-                </div>
-                <button type="submit"
-                        class="w-full bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white font-bold py-3 rounded-xl shadow-lg transition">
-                    🔐 Sign In
-                </button>
-            </form>
+      <form method="POST" class="stack">
+        <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
 
-            <div class="mt-6 p-4 bg-gray-50 rounded-lg text-xs text-gray-500">
-                <p class="font-medium text-gray-700 mb-1">Demo Credentials:</p>
-                <p><strong>Username:</strong> coordinator1 &nbsp;|&nbsp; <strong>Password:</strong> flameguard123</p>
-                <p><strong>Username:</strong> admin &nbsp;|&nbsp; <strong>Password:</strong> flameguard123</p>
-            </div>
-        </div>
+        <?= fgField([
+            'id' => 'username',
+            'label' => 'Username',
+            'required' => true,
+            'control' => fgInput([
+                'id' => 'username', 'name' => 'username', 'required' => true,
+                'autofocus' => true, 'autocomplete' => 'username',
+                'value' => $_POST['username'] ?? '', 'placeholder' => 'Your username',
+            ]),
+        ]) ?>
 
-        <p class="text-center mt-6">
-            <a href="/" class="text-orange-200 hover:text-white text-sm transition">← Back to Public Map</a>
-        </p>
+        <?= fgField([
+            'id' => 'password',
+            'label' => 'Password',
+            'required' => true,
+            'control' => fgInput([
+                'id' => 'password', 'name' => 'password', 'type' => 'password',
+                'required' => true, 'autocomplete' => 'current-password',
+                'placeholder' => 'Your password',
+            ]),
+        ]) ?>
+
+        <?= fgButton([
+            'label' => 'Sign in', 'type' => 'submit', 'block' => true,
+            'icon' => 'lock', 'attrs' => 'style="padding-block:.875rem"',
+        ]) ?>
+      </form>
+
+      <div class="creds">
+        <span class="creds-title">Demonstration accounts</span>
+        <p><code>coordinator1</code> / <code>flameguard123</code></p>
+        <p><code>admin</code> / <code>flameguard123</code></p>
+      </div>
     </div>
+
+    <p class="text-center mt-6">
+      <a href="/" class="auth-back"><?= fg_icon('arrow-left') ?> Back to the public map</a>
+    </p>
+
+  </div>
+</div>
 </body>
 </html>

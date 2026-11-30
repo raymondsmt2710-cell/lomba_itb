@@ -1,0 +1,414 @@
+/* ==========================================================================
+   Pantau Api — COMPONENTS EXTRAS  ·  Editorial v3
+   Empty states, stat tiles/strips, equipment, status picker, distances, auth.
+   ========================================================================== */
+
+/* ═══ 1. Empty states ═════════════════════════════════════════════════════
+   Never a bare blank area. Illustration disc + headline + one useful line. */
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: var(--sp-12) var(--sp-6);
+  max-width: 33rem;
+  margin-inline: auto;
+}
+.empty-state-compact { padding: var(--sp-8) var(--sp-4); }
+
+.empty-art {
+  display: grid;
+  place-items: center;
+  width: 4rem; height: 4rem;
+  margin-bottom: var(--sp-4);
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, var(--ember-100), var(--ember-50));
+  border: 1px solid var(--ember-200);
+  color: var(--ember-700);
+}
+.empty-art .icon { width: 1.75rem; height: 1.75rem; }
+.empty-state-compact .empty-art { width: 3rem; height: 3rem; margin-bottom: var(--sp-3); }
+.empty-state-compact .empty-art .icon { width: 1.375rem; height: 1.375rem; }
+
+.empty-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: var(--ink-900);
+}
+.empty-body {
+  max-width: 34ch;
+  margin-top: .4375rem;
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  color: var(--ink-500);
+}
+.empty-state-compact .empty-title { font-size: .9375rem; }
+.empty-state-compact .empty-body { font-size: .8125rem; }
+
+/* ═══ 2. Stat strip (public, overlaps the hero) ═══════════════════════════
+   Editorial treatment: one white slab, hairline dividers, huge numbers. */
+
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  position: relative;
+  z-index: 2;
+  margin-top: calc(var(--sp-12) * -1);
+  background: var(--paper-0);
+  border: 1px solid var(--paper-3);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+@media (max-width: 680px) { .stats-strip { grid-template-columns: repeat(2, 1fr); } }
+
+.stat {
+  padding: var(--sp-5) var(--sp-3);
+  text-align: center;
+  border-right: 1px solid var(--paper-2);
+}
+.stat:last-child { border-right: 0; }
+@media (max-width: 680px) {
+  .stat:nth-child(2n) { border-right: 0; }
+  .stat:nth-child(-n+2) { border-bottom: 1px solid var(--paper-2); }
+}
+
+.stat-value {
+  font-size: clamp(1.875rem, 4vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
+}
+.stat-label {
+  margin-top: .5rem;
+  font-size: .6875rem;
+  font-weight: 650;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink-400);
+}
+.stat-total    .stat-value { color: var(--ink-900); }
+.stat-pending  .stat-value { color: var(--status-pending-ink); }
+.stat-active   .stat-value { color: var(--status-verified-ink); }
+.stat-resolved .stat-value { color: var(--status-resolved-ink); }
+
+/* ═══ 3. Stat tiles (ops, double as filters) ══════════════════════════════ */
+
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--sp-2);
+}
+@media (max-width: 1000px) { .stat-tiles { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 520px)  { .stat-tiles { grid-template-columns: repeat(2, 1fr); } }
+
+.tile {
+  position: relative;
+  display: block;
+  padding: var(--sp-4);
+  background: var(--paper-0);
+  border: 1px solid var(--paper-3);
+  border-radius: var(--r-md);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--dur-fast) var(--ease-out),
+              box-shadow var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
+}
+.tile::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  border-radius: var(--r-md) 0 0 var(--r-md);
+  background: var(--ink-300);
+  transition: width var(--dur-fast) var(--ease-out);
+}
+.tile:hover {
+  border-color: var(--ink-300);
+  box-shadow: var(--shadow-md);
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+.tile:hover::before { width: 4px; }
+.tile.is-active { border-color: var(--ink-900); box-shadow: var(--shadow-md); }
+
+.tile-pending::before  { background: #d99a1b; }
+.tile-verified::before { background: #2f6fd0; }
+.tile-handled::before  { background: #7c5ad6; }
+.tile-resolved::before { background: #1a8a55; }
+.tile-false::before    { background: var(--ink-300); }
+
+.tile-value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-900);
+}
+.tile-label {
+  margin-top: .4375rem;
+  font-size: .6875rem;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ink-400);
+  line-height: 1.3;
+}
+
+/* ═══ 4. Equipment inventory ══════════════════════════════════════════════ */
+
+.post-card {
+  background: var(--paper-0);
+  border: 1px solid var(--paper-3);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+.post-card-head {
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--paper-1);
+  border-bottom: 1px solid var(--paper-3);
+}
+.post-card-name { font-size: var(--fs-small); font-weight: 700; color: var(--ink-900); letter-spacing: -.012em; }
+.post-card-addr { font-size: var(--fs-xs); color: var(--ink-400); margin-top: .125rem; }
+
+.equip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: .5rem var(--sp-4);
+  border-bottom: 1px solid var(--paper-2);
+  font-size: var(--fs-small);
+}
+.equip-row:last-child { border-bottom: 0; }
+.equip-name { color: var(--ink-500); }
+.equip-qty {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-900);
+}
+.equip-qty.is-low { color: var(--danger-ink); }
+.equip-qty.is-low::after {
+  content: "low";
+  margin-left: .375rem;
+  font-family: var(--font-sans);
+  font-size: .625rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  opacity: .75;
+}
+
+/* ═══ 5. Status picker (ops detail) ═══════════════════════════════════════ */
+
+.status-actions { display: flex; flex-direction: column; gap: .5rem; }
+
+.status-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: .75rem var(--sp-4);
+  text-align: left;
+  background: var(--paper-0);
+  border: 1.5px solid var(--paper-3);
+  border-radius: var(--r-md);
+  color: var(--ink-700);
+  font-size: var(--fs-small);
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
+}
+.status-btn:hover:not(:disabled) {
+  border-color: var(--ink-300);
+  background: var(--paper-1);
+}
+.status-btn:active:not(:disabled) { transform: scale(.994); }
+.status-btn:disabled { cursor: default; }
+.status-btn .status-dot { width: .5625rem; height: .5625rem; border-radius: 50%; flex: none; }
+
+.status-btn[data-status="pending"]  .status-dot { background: #d99a1b; }
+.status-btn[data-status="verified"] .status-dot { background: #2f6fd0; }
+.status-btn[data-status="handled"]  .status-dot { background: #7c5ad6; }
+.status-btn[data-status="resolved"] .status-dot { background: #1a8a55; }
+.status-btn[data-status="false"]    .status-dot { background: var(--ink-300); }
+
+.status-btn.is-current {
+  background: var(--ink-900);
+  border-color: var(--ink-900);
+  color: #fff;
+}
+.status-btn.is-current .status-dot { box-shadow: 0 0 0 2px rgba(255, 255, 255, .22); }
+.current-tag {
+  margin-left: auto;
+  font-size: .625rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ember-300);
+}
+
+/* ═══ 6. Distance list ════════════════════════════════════════════════════ */
+
+.distance-list { display: flex; flex-direction: column; gap: .5rem; }
+.distance-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: .625rem var(--sp-3);
+  border: 1px solid var(--paper-3);
+  border-radius: var(--r-sm);
+  font-size: .8125rem;
+}
+.distance-item.is-nearest {
+  border-color: var(--ember-300);
+  background: var(--ember-50);
+}
+.distance-name { font-weight: 650; color: var(--ink-800); }
+.distance-km { flex: none; font-family: var(--font-mono); font-size: .8125rem; color: var(--ink-500); }
+.nearest-tag {
+  font-size: .625rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ember-700);
+}
+
+/* ═══ 7. Meta grid ════════════════════════════════════════════════════════ */
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-4);
+  margin: 0;
+}
+@media (max-width: 720px) { .meta-grid { grid-template-columns: repeat(2, 1fr); } }
+.meta-item { min-width: 0; }
+.meta-label {
+  display: block;
+  margin-bottom: .3125rem;
+  font-size: .625rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ink-400);
+}
+.meta-value {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 650;
+  color: var(--ink-900);
+  overflow-wrap: anywhere;
+}
+
+/* ═══ 7. Dashboard split: map + equipment columns ═════════════════════════
+   The equipment column is naturally tall, so the map gets a wider share and
+   the sidebar scrolls internally instead of stretching the page. */
+
+.split-dash {
+  display: grid;
+  grid-template-columns: minmax(0, 2.35fr) minmax(0, 1fr);
+  gap: var(--sp-5);
+  align-items: start;
+}
+@media (max-width: 1040px) {
+  .split-dash { grid-template-columns: 1fr; }
+}
+
+/* Equipment stack: cap the height and scroll, so the map stays the focus */
+.split-dash > .stack {
+  max-height: 34rem;
+  overflow-y: auto;
+  padding-right: .25rem;
+}
+@media (max-width: 1040px) {
+  .split-dash > .stack { max-height: none; overflow: visible; padding-right: 0; }
+}
+
+/* ═══ 8. Login ════════════════════════════════════════════════════════════ */
+
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-8) var(--sp-4);
+  background:
+    radial-gradient(48rem 32rem at 12% -8%, rgba(249, 115, 22, .30), transparent 60%),
+    radial-gradient(44rem 30rem at 96% 110%, rgba(154, 52, 18, .38), transparent 62%),
+    var(--ink-900);
+}
+.auth-wrap { width: 100%; max-width: 24.5rem; }
+
+.auth-card {
+  padding: var(--sp-8) var(--sp-6);
+  background: var(--paper-0);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-xl);
+}
+@media (min-width: 480px) { .auth-card { padding: var(--sp-10) var(--sp-8); } }
+
+.auth-head { text-align: center; margin-bottom: var(--sp-6); }
+.auth-mark {
+  display: grid;
+  place-items: center;
+  margin: 0 auto var(--sp-4);
+  filter: drop-shadow(0 12px 26px rgba(20, 16, 13, .26));
+}
+.auth-mark .logo-mark { width: 4.5rem; height: 4.5rem; }
+.auth-title { font-size: 1.375rem; font-weight: 800; letter-spacing: -.035em; color: var(--ink-900); }
+.auth-sub { margin-top: .375rem; font-size: var(--fs-small); color: var(--ink-400); }
+
+.creds {
+  margin-top: var(--sp-5);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--paper-1);
+  border: 1px solid var(--paper-3);
+  border-radius: var(--r-md);
+  font-size: .75rem;
+  color: var(--ink-500);
+}
+.creds-title {
+  display: block;
+  margin-bottom: .375rem;
+  font-size: .625rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink-400);
+}
+.creds code {
+  font-family: var(--font-mono);
+  background: var(--paper-0);
+  border: 1px solid var(--paper-3);
+  border-radius: var(--r-xs);
+  padding: .0625rem .3125rem;
+  color: var(--ink-800);
+}
+
+.auth-back {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  padding: .5rem .75rem;
+  border-radius: var(--r-md);
+  color: rgba(255, 255, 255, .5);
+  font-size: var(--fs-small);
+  font-weight: 550;
+  transition: color var(--dur-fast), background-color var(--dur-fast);
+}
+.auth-back:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, .09);
+  text-decoration: none;
+}
+.auth-back .icon { width: 1em; height: 1em; }

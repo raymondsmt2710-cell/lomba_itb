@@ -1,0 +1,127 @@
+/* ==========================================================================
+   Pantau Api — TOKENS  ·  Editorial v3
+   --------------------------------------------------------------------------
+   Direction: "Editorial bold modern".
+
+   The previous version was polite. This one has a point of view:
+   magazine-scale display type, hard ink against warm paper, one loud accent
+   used sparingly, and generous negative space that lets the copy breathe.
+
+   Rules that keep it coherent:
+     · Paper is warm, never pure white — pure #fff next to ember goes clinical.
+     · Ink is near-black warm brown, never pure #000 — softer on the eye.
+     · Ember is the ONLY saturated hue. Everything else is paper or ink.
+     · Display type is tight (-0.04em tracking) and heavy (800/900).
+   ========================================================================== */
+
+:root {
+  /* ── Ember: the single accent. Sampled from fire. ─────────────────── */
+  --ember-50:  #fff7ed;
+  --ember-100: #ffedd5;
+  --ember-200: #fed7aa;
+  --ember-300: #fdba74;
+  --ember-400: #fb923c;
+  --ember-500: #f97316;
+  --ember-600: #ea580c;
+  --ember-700: #c2410c;
+  --ember-800: #9a3412;
+  --ember-900: #7c2d12;
+  --ember-950: #431407;
+
+  /* ── Paper: warm off-white surfaces. Never #fff. ──────────────────── */
+  --paper-0: #ffffff;   /* only for raised cards that sit on paper-2 */
+  --paper-1: #fdfbf8;   /* page background */
+  --paper-2: #f7f3ee;   /* sunken / alternate bands */
+  --paper-3: #efe9e2;   /* borders, dividers on paper */
+
+  /* ── Ink: warm near-black. Never #000. ────────────────────────────── */
+  --ink-900: #14100d;   /* headlines */
+  --ink-800: #221b16;   /* body strong */
+  --ink-700: #3a2f27;   /* body */
+  --ink-500: #6b5b4e;   /* secondary text */
+  --ink-400: #8d7d6f;   /* muted labels */
+  --ink-300: #b3a396;   /* disabled, captions */
+
+  /* Alias kept so older layers keep working after the rename. */
+  --ash-50: var(--paper-1);
+  --ash-100: var(--paper-2);
+  --ash-200: var(--paper-3);
+  --ash-300: #ddcfc0;
+  --ash-400: var(--ink-400);
+  --ash-500: var(--ink-500);
+  --ash-600: var(--ink-700);
+  --ash-700: var(--ink-700);
+  --ash-800: var(--ink-800);
+  --ash-900: var(--ink-900);
+  --ash-950: #0b0908;
+
+  /* ── Status hues: tinted paper, strong ink. ───────────────────────── */
+  --status-pending-bg:  #fdf0d2;  --status-pending-ink:  #8a5a13;
+  --status-verified-bg: #dce9fb;  --status-verified-ink: #1b4a94;
+  --status-handled-bg:  #e9e3fb;  --status-handled-ink:  #4f2fa8;
+  --status-resolved-bg: #d6f0e0;  --status-resolved-ink: #136b42;
+  --status-false-bg:    #ecebe9;  --status-false-ink:    #4a423c;
+
+  --severity-low-bg:      #d6f0e0; --severity-low-ink:      #136b42;
+  --severity-medium-bg:   #fdf0d2; --severity-medium-ink:   #8a5a13;
+  --severity-high-bg:     #ffe6cf; --severity-high-ink:     #9a3412;
+  --severity-critical-bg: #ffdedb; --severity-critical-ink: #9b1c1c;
+
+  --success-bg: #d6f0e0; --success-ink: #136b42; --success-line: #a8ddc0;
+  --danger-bg:  #ffdedb; --danger-ink:  #9b1c1c; --danger-line:  #f5b5b0;
+  --warning-bg: #fdf0d2; --warning-ink: #8a5a13; --warning-line: #f0d9a8;
+
+  /* ── Type ─────────────────────────────────────────────────────────── */
+  /* System stack only: zero network cost on weak rural connections.     */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+               "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+               "Liberation Mono", monospace;
+
+  /* Editorial display scale — clamp() so it is fluid, not stepped. */
+  --fs-display:  clamp(2.75rem, 8.5vw, 5.25rem);
+  --fs-h1:       clamp(2rem, 4.5vw, 2.875rem);
+  --fs-h2:       clamp(1.5rem, 3vw, 2rem);
+  --fs-h3:       1.125rem;
+  --fs-lead:     clamp(1.0625rem, 1.6vw, 1.25rem);
+  --fs-body:     1rem;
+  --fs-small:    .875rem;
+  --fs-xs:       .75rem;
+  --fs-eyebrow:  .6875rem;
+
+  --w-display: 820;
+  --w-heading: 760;
+
+  /* ── Space: 4px base, editorial rhythm ────────────────────────────── */
+  --sp-1: .25rem; --sp-2: .5rem;  --sp-3: .75rem; --sp-4: 1rem;
+  --sp-5: 1.25rem; --sp-6: 1.5rem; --sp-8: 2rem;  --sp-10: 2.5rem;
+  --sp-12: 3rem;  --sp-16: 4rem;  --sp-20: 5rem;  --sp-28: 7rem;
+
+  /* ── Radii: restrained. Big radius = toy. ─────────────────────────── */
+  --r-xs: .25rem; --r-sm: .375rem; --r-md: .5rem;
+  --r-lg: .75rem; --r-xl: 1rem;    --r-2xl: 1.5rem;
+  --r-full: 999px;
+
+  /* ── Elevation: warm, tight, never a grey halo. ───────────────────── */
+  --shadow-xs: 0 1px 1px rgba(58, 47, 39, .05);
+  --shadow-sm: 0 1px 2px rgba(58, 47, 39, .07), 0 1px 1px rgba(58, 47, 39, .04);
+  --shadow-md: 0 4px 12px rgba(58, 47, 39, .08), 0 1px 3px rgba(58, 47, 39, .06);
+  --shadow-lg: 0 12px 32px rgba(58, 47, 39, .12), 0 3px 8px rgba(58, 47, 39, .07);
+  --shadow-xl: 0 24px 60px rgba(58, 47, 39, .16), 0 8px 20px rgba(58, 47, 39, .08);
+
+  /* ── Focus ────────────────────────────────────────────────────────── */
+  --ring: 0 0 0 3px rgba(249, 115, 22, .38);
+  --ring-offset: 2px;
+
+  /* ── Layout ───────────────────────────────────────────────────────── */
+  --maxw: 1180px;
+  --maxw-narrow: 760px;
+  --nav-h: 4.25rem;
+
+  /* ── Motion ───────────────────────────────────────────────────────── */
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --dur-fast: .14s;
+  --dur: .24s;
+  --dur-slow: .5s;
+}

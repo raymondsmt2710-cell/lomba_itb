@@ -1,0 +1,19 @@
+/* ==========================================================================
+   Pantau Api — Layer Manifest (documentation)
+
+   NOT loaded directly by the app. `public/css/flameguard.php` concatenates
+   these layers into a single cached response, because a chain of @import
+   statements would add blocking round-trips on a weak rural connection.
+
+   Cascade order:
+
+     01-tokens       raw values: colour, type, space, radius, shadow, motion
+     02-base         reset and element defaults
+     03-layout       container, grid, stack, split
+     04-typography   type scale helpers
+     05-components   buttons, cards, badges, forms, alerts, nav, tables, footer
+     06-patterns     hero, map, ops tiles, equipment, detail, login
+     07-utilities    helpers and print
+
+   Rule: new CSS goes in the layer it belongs to, never appended to a page.
+   ========================================================================== */

@@ -1,6 +1,6 @@
 <?php
 /**
- * FlameGuard — API: Get Equipment for a Post
+ * Pantau Api — API: Get Equipment for a Post
  * GET /api/get_equipment.php?post_id=N
  */
 

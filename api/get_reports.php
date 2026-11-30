@@ -1,6 +1,6 @@
 <?php
 /**
- * FlameGuard — API: Get Reports (JSON for map)
+ * Pantau Api — API: Get Reports (JSON for map)
  * GET /api/get_reports.php
  */
 

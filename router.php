@@ -1,6 +1,6 @@
 <?php
 /**
- * FlameGuard — Development Router
+ * Pantau Api — Development Router
  *
  * Works with PHP's built-in development server from either project root or public/:
  *   php -S localhost:8080 router.php
@@ -12,6 +12,13 @@ $uri = urldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/');
 // Prevent path traversal outside known directories
 $publicDir = realpath(__DIR__ . '/public');
 $publicFile = realpath(__DIR__ . '/public' . $uri);
+
+// Executable assets under /public (e.g. the CSS aggregator at /css/flameguard.php)
+if (str_ends_with($uri, '.php') && $publicFile !== false
+    && str_starts_with($publicFile, $publicDir . DIRECTORY_SEPARATOR) && is_file($publicFile)) {
+    require $publicFile;
+    return true;
+}
 
 if ($uri !== '/' && $publicFile !== false && str_starts_with($publicFile, $publicDir . DIRECTORY_SEPARATOR) && is_file($publicFile)) {
     $docRoot = realpath($_SERVER['DOCUMENT_ROOT'] ?? '');

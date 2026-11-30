@@ -1,6 +1,6 @@
 <?php
 /**
- * FlameGuard — Authentication Helpers
+ * Pantau Api — Authentication Helpers
  */
 
 function startSecureSession(): void

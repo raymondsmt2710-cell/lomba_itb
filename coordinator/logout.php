@@ -1,6 +1,6 @@
 <?php
 /**
- * FlameGuard — Coordinator Logout
+ * Pantau Api — Coordinator Logout
  */
 require_once __DIR__ . '/../includes/helpers.php';
 logoutCoordinator();

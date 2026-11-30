@@ -1,6 +1,6 @@
 <?php
 /**
- * FlameGuard — API: Submit Fire Report
+ * Pantau Api — API: Submit Fire Report
  * POST /api/submit_report.php
  */
 

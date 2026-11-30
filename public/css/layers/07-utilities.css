@@ -1,0 +1,30 @@
+/* ==========================================================================
+   Pantau Api — UTILITIES  ·  Editorial v3
+   Small, single-purpose helpers. Keep this layer thin: if a rule is reused
+   in three places it belongs in a component, not here.
+   ========================================================================== */
+
+/* ── Margin ─────────────────────────────────────────────────────────── */
+.mt-0 { margin-top: 0 !important; }
+.mt-1 { margin-top: var(--sp-1); }
+.mt-2 { margin-top: var(--sp-2); }
+.mt-3 { margin-top: var(--sp-3); }
+.mt-4 { margin-top: var(--sp-4); }
+.mt-6 { margin-top: var(--sp-6); }
+.mt-8 { margin-top: var(--sp-8); }
+.mb-0 { margin-bottom: 0 !important; }
+.mb-2 { margin-bottom: var(--sp-2); }
+.mb-4 { margin-bottom: var(--sp-4); }
+.mb-6 { margin-bottom: var(--sp-6); }
+
+/* ── Alignment & flow ───────────────────────────────────────────────── */
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.w-full { width: 100%; }
+.nowrap { white-space: nowrap; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx-auto { margin-inline: auto; }
+
+/* ── Display ────────────────────────────────────────────────────────── */
+.is-hidden { display: none !important; }
+.relative { position: relative; }

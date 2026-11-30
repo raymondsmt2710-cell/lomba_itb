@@ -1,0 +1,17 @@
+{
+  "name": "Pantau Api",
+  "short_name": "Pantau Api",
+  "description": "Lapor titik panas dan pantau kebakaran hutan dan lahan bersama warga.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fdfbf8",
+  "theme_color": "#14100d",
+  "lang": "id",
+  "icons": [
+    { "src": "/img/favicon-48.png", "sizes": "48x48", "type": "image/png" },
+    { "src": "/img/logo-mark-96.png", "sizes": "96x96", "type": "image/png" },
+    { "src": "/img/logo-mark.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/img/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

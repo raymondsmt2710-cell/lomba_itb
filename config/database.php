@@ -1,6 +1,6 @@
 <?php
 /**
- * FlameGuard — Database Configuration
+ * Pantau Api — Database Configuration
  * 
  * Copy this file and adjust values for your environment.
  * All queries use PDO with prepared statements.

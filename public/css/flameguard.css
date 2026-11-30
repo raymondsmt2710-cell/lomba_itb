@@ -1,0 +1,27 @@
+/* ==========================================================================
+   Pantau Api — Stylesheet Manifest (documentation only)
+
+   This file is NOT loaded by the browser. It documents how the design system
+   is organised, and nothing else.
+
+   The browser loads /css/flameguard.php, which concatenates every file in
+   public/css/layers/ into a single cached response. The layers are kept as
+   separate files so the system stays readable, but they are served as one
+   request: a chain of @import rules would add blocking round-trips, which is
+   exactly what this project cannot afford on a weak rural connection.
+
+   Cascade order (alphabetical by filename):
+
+     01-tokens.css              raw values: colour, type, space, radius, shadow, motion
+     02-base.css                reset and element defaults
+     03-layout.css              container, grid, stack, split
+     04-typography.css          display scale and type helpers
+     05a-components-core.css    buttons, cards, badges, forms, alerts, nav, tables
+     05b-components-extras.css  empty states, stat tiles, equipment, status picker
+     06a-patterns-core.css      hero, section heads, map, report cards
+     06b-patterns-extras.css    hero scene, quote, statement, print
+     07-utilities.css           small helpers
+
+   Rule: new CSS goes in the layer it belongs to. Never append page styles to
+   an individual page, and never edit this file expecting a visual change.
+   ========================================================================== */

@@ -1,9 +1,9 @@
 <?php
 /**
- * FlameGuard — Application Configuration
+ * Pantau Api — Application Configuration
  */
 
-define('APP_NAME', 'FlameGuard');
+define('APP_NAME', 'Pantau Api');
 define('APP_VERSION', '1.0.0');
 define('APP_URL', getenv('APP_URL') ?: 'http://localhost:8080');
 

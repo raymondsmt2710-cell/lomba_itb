@@ -94,9 +94,19 @@ flameguard/
 │   └── database.php             # PDO connection factory (singleton)
 │
 ├── includes/
-│   ├── helpers.php              # Shared utilities (escaping, badges, file upload)
+│   ├── helpers.php              # Shared utilities (escaping, time, file upload)
 │   ├── auth.php                 # Session management, login/logout, CSRF tokens
-│   └── haversine.php            # Haversine formula + nearest-post finder
+│   ├── haversine.php            # Haversine formula + nearest-post finder
+│   ├── ui.php                   # UI bootstrap — requires every module below
+│   └── ui/
+│       ├── copy.php             # Every human-facing string (tone lives here)
+│       ├── icons.php            # Inline SVG icon set (no icon font)
+│       ├── illustrations.php    # Hero landscape + feature scenes
+│       ├── logo.php             # Camera-lens flame mark (4 colour variants)
+│       ├── shell.php            # Head, navigation, footer, page header
+│       ├── components.php       # Card, alert, empty state, table, badges, stats
+│       ├── fields.php           # Form field builders
+│       └── map.php              # Leaflet bootstrap + map legend
 │
 ├── api/
 │   ├── submit_report.php        # POST — submit fire report (public)
@@ -110,7 +120,19 @@ flameguard/
 │   ├── index.php                # Main public page (map + report form)
 │   ├── js/
 │   │   └── app.js               # Map logic, form handling, GPS, auto-refresh
-│   ├── css/                     # (reserved for custom CSS if needed)
+│   ├── css/
+│   │   ├── flameguard.php       # Concatenates + caches the layer files
+│   │   ├── MANIFEST.css         # Documents the cascade order
+│   │   └── layers/
+│   │       ├── 01-tokens.css            # Colour, type, space, radius, shadow
+│   │       ├── 02-base.css              # Reset and element defaults
+│   │       ├── 03-layout.css            # Container, grid, stack, split
+│   │       ├── 04-typography.css        # Type scale helpers
+│   │       ├── 05a-components-core.css  # Buttons, cards, badges, forms, nav
+│   │       ├── 05b-components-extras.css# Icons, alerts, empty states, headers
+│   │       ├── 06a-patterns-core.css    # Hero, map, tiles, equipment, login
+│   │       ├── 06b-patterns-extras.css  # Auth back link, refinements
+│   │       └── 07-utilities.css         # Helpers and print
 │   └── uploads/                 # Uploaded report photos (created at runtime)
 │
 ├── coordinator/
@@ -124,6 +146,37 @@ flameguard/
     ├── seed.sql                 # Synthetic demo data (3 posts, 7 reports)
     └── generate_hash.php        # CLI tool to generate bcrypt password hashes
 ```
+
+**Frontend architecture — two rules:**
+
+1. **Pages compose, they do not build.** A page calls `fgCard()`, `fgTable()`,
+   `fgEmptyState()`, `fgField()` — it never hand-writes a card or a form row.
+   Adding a page means composing existing parts, so the theme applies for free.
+2. **Wording is code, and it lives in one place.** Every user-facing string sits
+   in `includes/ui/copy.php`. Change the tone there and it changes everywhere;
+   swap the values for Indonesian later without touching a single template.
+
+**Why the CSS is split and served by PHP:** the layer files stay separate so the
+design system is readable, but `public/css/flameguard.php` concatenates them into
+one cached response. A chain of `@import` statements would add blocking
+round-trips, which contradicts the abstract's stated constraint of weak rural
+connectivity.
+
+**The logo — “the lens is the flame”.** A camera lens is a ring with an aperture
+inside; a flame is a ring of light with a bright core. The mark draws one shape
+that reads as both, so it says *photo* and *fire* in a single silhouette. It is
+inline SVG with four colour variants driven by CSS custom properties:
+
+| Variant | Use |
+|---|---|
+| `auto` | Default — follows `--logo-*` variables (paper navbar) |
+| `light` | White barrel, ember flame — dark backgrounds |
+| `dark` | Ink barrel — light backgrounds |
+| `mono` | Single ink flame glyph — favicons, print, one-colour contexts |
+
+`fgBrandMark()` wraps it in the sized `.brand-mark` container; `fgLogo()` returns
+the bare SVG. `public/favicon.svg` is the same mark at 64×64 with more padding
+so it survives 16px browser tabs.
 
 ### 1.4 Database Schema
 
@@ -457,15 +510,30 @@ chmod 755 public/uploads
 
 ### 3.2 Database Initialization
 
-**Step 1 — Create the database and tables:**
+The installer handles everything: it creates the database, applies the schema,
+loads the demo data, and verifies the result.
+
+```bash
+php database/install.php
+```
+
+Useful flags:
+
+| Command | What it does |
+|---|---|
+| `php database/install.php` | Create + migrate + seed (safe to re-run) |
+| `php database/install.php --fresh` | Drop everything and rebuild from scratch |
+| `php database/install.php --schema` | Tables only, no demo data |
+| `php database/install.php --check` | Report status, change nothing |
+
+The installer reads `config/database.php`, so it always targets the same
+database the application uses — there is no second source of truth. If it
+cannot connect, it prints the exact host/port/user it tried plus what to check.
+
+**Manual alternative** (if you prefer raw SQL):
 
 ```bash
 mysql -u root -p < database/schema.sql
-```
-
-**Step 2 — Load synthetic demo data:**
-
-```bash
 mysql -u root -p flameguard < database/seed.sql
 ```
 
@@ -509,7 +577,18 @@ export DB_PASS=yourpassword
 
 ### 3.3 Starting the Application
 
-**Using PHP's built-in development server:**
+**One command (recommended):**
+
+| Platform | Command |
+|---|---|
+| Windows | double-click `start.bat` |
+| Linux / macOS | `./start.sh` |
+
+These start MySQL if needed, run the database installer, and launch the PHP
+server. If your MySQL lives somewhere unusual, edit the `MYSQL_BIN` and
+`MYSQL_DATA` variables at the top of `start.bat`.
+
+**Manual start:**
 
 ```bash
 php -S localhost:8080 router.php

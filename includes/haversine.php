@@ -1,6 +1,6 @@
 <?php
 /**
- * FlameGuard — Haversine Distance Calculator
+ * Pantau Api — Haversine Distance Calculator
  *
  * Finds the nearest community post to given coordinates and
  * returns its data along with the distance in kilometres.
