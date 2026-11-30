@@ -2,6 +2,9 @@
 public/uploads/*
 !public/uploads/.gitkeep
 
+# Proposal build artifact (regenerate with: php docs/build_proposal.php)
+docs/proposal.html
+
 # Local logs
 *.log
 
